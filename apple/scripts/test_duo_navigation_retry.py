@@ -26,6 +26,10 @@ Test Case '-[NavigationTests.NavigationTests testCompactHandoff]' failed (12.000
 Executed 24 tests, with 3 tests skipped and 2 failures (0 unexpected)
 ** TEST EXECUTE FAILED **
 """
+STALLED_LAUNCH = """Test Case '-[NavigationTests.NavigationTests testALateSavedViewResponseDoesNotOverrideALaterChoice]' exceeded execution time allowance of 3 minutes. The test may have hung; check Xcode's test report for additional diagnostics. If the test requires additional time, use -[XCTestCase executionTimeAllowance] or one of xcodebuild's command-line overrides.
+/fixture/NavigationTests.swift:188: error: -[NavigationTests.NavigationTests testALateSavedViewResponseDoesNotOverrideALaterChoice] : Application 'org.folio.tests.inboxfixture' does not have a process ID
+** TEST EXECUTE FAILED **
+"""
 
 
 class DuoNavigationRetryTests(unittest.TestCase):
@@ -64,6 +68,9 @@ Executed 24 tests, with 3 tests skipped and 2 failures (0 unexpected)
 
     def test_a_single_stalled_test_qualifies(self):
         self.assertTrue(should_retry(STALLED_TEST))
+
+    def test_a_stalled_test_whose_fixture_never_launched_qualifies(self):
+        self.assertTrue(should_retry(STALLED_LAUNCH))
 
     def test_a_stall_next_to_an_assertion_failure_does_not_qualify(self):
         self.assertFalse(should_retry(STALLED_TEST + ASSERTION_FAILURE))

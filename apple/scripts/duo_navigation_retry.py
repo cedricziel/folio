@@ -21,6 +21,20 @@ def should_retry(log):
 
     totals = {int(count) for count in re.findall(r"\b(\d+) failures? \(\d+ unexpected\)", log)}
 
+    # Diagnostics that mean the fixture app never got going or never let go, not that a screen behaved wrongly.
+    environment = (
+        re.compile(
+            r" : Failed to terminate org\.folio\.tests\.inboxfixture:\d+: "
+            r"Failed to terminate org\.folio\.tests\.inboxfixture:\d+$"
+        ),
+        re.compile(r" : Application 'org\.folio\.tests\.inboxfixture' does not have a process ID$"),
+    )
+
+    def explains_every_failure():
+        return bool(diagnostics) and all(
+            any(signature.search(diagnostic) for signature in environment) for diagnostic in diagnostics
+        )
+
     # A simulator stall leaves one test past its execution-time allowance: the test never asserts and the rest of
     # the suite passes. It runs in seconds on the same runtime elsewhere, so retry it on a fresh simulator; a real
     # hang repeats and still fails.
@@ -28,20 +42,15 @@ def should_retry(log):
         r"^Test Case '([^'\n]+)' exceeded execution time allowance of .+$", log, re.MULTILINE
     )
     if timeouts:
-        return len(timeouts) == 1 and not diagnostics and not failed
+        return len(timeouts) == 1 and (not diagnostics or explains_every_failure())
 
-    # The fixture app can outlive or refuse its teardown after a long Duo run. Every such failure carries nothing but
-    # the fixture-termination diagnostic, so retry one or several of them on a fresh simulator; an assertion failure
-    # never matches, and a summary that counts more failures than the log explains does not either.
-    termination = re.compile(
-        r" : Failed to terminate org\.folio\.tests\.inboxfixture:\d+: "
-        r"Failed to terminate org\.folio\.tests\.inboxfixture:\d+$"
-    )
+    # The fixture app can fail to launch or outlive its teardown after a long Duo run. Only those diagnostics count,
+    # the summary must account for exactly the failed cases, and an assertion never matches.
     return (
         bool(failed)
         and len(failed) == len(diagnostics)
         and totals == {len(failed)}
-        and all(termination.search(diagnostic) for diagnostic in diagnostics)
+        and explains_every_failure()
     )
 
 
