@@ -21,36 +21,43 @@ def should_retry(log):
 
     totals = {int(count) for count in re.findall(r"\b(\d+) failures? \(\d+ unexpected\)", log)}
 
-    # Diagnostics that mean the fixture app never got going or never let go, not that a screen behaved wrongly.
-    environment = (
-        re.compile(
-            r" : Failed to terminate org\.folio\.tests\.inboxfixture:\d+: "
-            r"Failed to terminate org\.folio\.tests\.inboxfixture:\d+$"
-        ),
-        re.compile(r" : Application 'org\.folio\.tests\.inboxfixture' does not have a process ID$"),
+    # The fixture app can fail to launch or outlive its teardown after a long Duo run. Neither says anything about
+    # how a screen behaved, so both may be retried; an assertion diagnostic never matches either.
+    termination = re.compile(
+        r" : Failed to terminate org\.folio\.tests\.inboxfixture:\d+: "
+        r"Failed to terminate org\.folio\.tests\.inboxfixture:\d+$"
     )
+    launch_failure = re.compile(r" : Application 'org\.folio\.tests\.inboxfixture' does not have a process ID$")
 
-    def explains_every_failure():
-        return bool(diagnostics) and all(
-            any(signature.search(diagnostic) for signature in environment) for diagnostic in diagnostics
+    def unexplained_failures():
+        """True when a failure the log reports is not one of the environment signatures above."""
+        return bool(
+            len(failed) > len(diagnostics)
+            or not all(
+                termination.search(diagnostic) or launch_failure.search(diagnostic)
+                for diagnostic in diagnostics
+            )
         )
 
     # A simulator stall leaves one test past its execution-time allowance: the test never asserts and the rest of
     # the suite passes. It runs in seconds on the same runtime elsewhere, so retry it on a fresh simulator; a real
-    # hang repeats and still fails.
+    # hang repeats and still fails. The log must explain every failure it reports, whether or not it prints a stall.
     timeouts = re.findall(
         r"^Test Case '([^'\n]+)' exceeded execution time allowance of .+$", log, re.MULTILINE
     )
     if timeouts:
-        return len(timeouts) == 1 and (not diagnostics or explains_every_failure())
+        return (
+            len(timeouts) == 1
+            and not unexplained_failures()
+            and (not totals or totals == {len(failed)})
+        )
 
-    # The fixture app can fail to launch or outlive its teardown after a long Duo run. Only those diagnostics count,
-    # the summary must account for exactly the failed cases, and an assertion never matches.
+    # Without a stall only fixture teardown retries: a launch failure always runs into the stall path first.
     return (
         bool(failed)
         and len(failed) == len(diagnostics)
         and totals == {len(failed)}
-        and explains_every_failure()
+        and all(termination.search(diagnostic) for diagnostic in diagnostics)
     )
 
 
