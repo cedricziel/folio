@@ -43,6 +43,20 @@ class DuoNavigationRetryTests(unittest.TestCase):
     def test_incomplete_failure_log_does_not_qualify(self):
         self.assertFalse(should_retry(BOOTSTRAP_FAILURE.replace("** TEST EXECUTE FAILED **", "")))
 
+    def test_two_fixture_terminations_qualify(self):
+        log = """\
+/fixture/NavigationTests.swift:70: error: -[NavigationTests.NavigationTests testDocumentNotes] : Failed to terminate org.folio.tests.inboxfixture:39833: Failed to terminate org.folio.tests.inboxfixture:0
+Test Case '-[NavigationTests.NavigationTests testDocumentNotes]' failed (134.722 seconds).
+/fixture/NavigationTests.swift:196: error: -[NavigationTests.NavigationTests testCompactHandoff] : Failed to terminate org.folio.tests.inboxfixture:4141: Failed to terminate org.folio.tests.inboxfixture:0
+Test Case '-[NavigationTests.NavigationTests testCompactHandoff]' failed (134.722 seconds).
+Executed 24 tests, with 3 tests skipped and 2 failures (0 unexpected)
+** TEST EXECUTE FAILED **
+"""
+        self.assertTrue(should_retry(log))
+
+    def test_a_termination_with_an_assertion_does_not_qualify(self):
+        self.assertFalse(should_retry(LAUNCH_FAILURE + ASSERTION_FAILURE))
+
     def test_a_single_stalled_test_qualifies(self):
         self.assertTrue(should_retry(STALLED_TEST))
 

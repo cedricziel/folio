@@ -30,15 +30,18 @@ def should_retry(log):
     if timeouts:
         return len(timeouts) == 1 and not diagnostics and not failed
 
+    # The fixture app can outlive or refuse its teardown after a long Duo run. Every such failure carries nothing but
+    # the fixture-termination diagnostic, so retry one or several of them on a fresh simulator; an assertion failure
+    # never matches, and a summary that counts more failures than the log explains does not either.
+    termination = re.compile(
+        r" : Failed to terminate org\.folio\.tests\.inboxfixture:\d+: "
+        r"Failed to terminate org\.folio\.tests\.inboxfixture:\d+$"
+    )
     return (
-        len(failed) == len(diagnostics) == 1
-        and totals == {1}
-        and re.fullmatch(
-            re.escape(failed[0])
-            + r" : Failed to terminate org\.folio\.tests\.inboxfixture:\d+: "
-            + r"Failed to terminate org\.folio\.tests\.inboxfixture:\d+",
-            diagnostics[0],
-        ) is not None
+        bool(failed)
+        and len(failed) == len(diagnostics)
+        and totals == {len(failed)}
+        and all(termination.search(diagnostic) for diagnostic in diagnostics)
     )
 
 
