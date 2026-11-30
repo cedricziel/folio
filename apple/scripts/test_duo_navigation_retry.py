@@ -18,6 +18,14 @@ Test Case '-[NavigationTests.NavigationTests testInboxOpensAnotherDocumentAfterR
 STALLED_TEST = """Test Case '-[NavigationTests.CustomMetadataWorkflowUITests testChoosesMetadataTriggerAndExactValueCondition]' exceeded execution time allowance of 3 minutes. The test may have hung; check Xcode's test report for additional diagnostics. If the test requires additional time, use -[XCTestCase executionTimeAllowance] or one of xcodebuild's command-line overrides.
 ** TEST EXECUTE FAILED **
 """
+MIXED_FAILURE = """\
+/fixture/NavigationTests.swift:70: error: -[NavigationTests.NavigationTests testDocumentNotes] : Failed to terminate org.folio.tests.inboxfixture:39833: Failed to terminate org.folio.tests.inboxfixture:0
+Test Case '-[NavigationTests.NavigationTests testDocumentNotes]' failed (134.722 seconds).
+/fixture/NavigationTests.swift:196: error: -[NavigationTests.NavigationTests testCompactHandoff] : XCTAssertTrue failed
+Test Case '-[NavigationTests.NavigationTests testCompactHandoff]' failed (12.000 seconds).
+Executed 24 tests, with 3 tests skipped and 2 failures (0 unexpected)
+** TEST EXECUTE FAILED **
+"""
 
 
 class DuoNavigationRetryTests(unittest.TestCase):
@@ -35,7 +43,7 @@ class DuoNavigationRetryTests(unittest.TestCase):
         self.assertFalse(should_retry(ASSERTION_FAILURE))
 
     def test_fixture_termination_with_an_assertion_failure_does_not_qualify(self):
-        self.assertFalse(should_retry(LAUNCH_FAILURE + ASSERTION_FAILURE))
+        self.assertFalse(should_retry(MIXED_FAILURE))
 
     def test_a_multi_failure_summary_does_not_qualify(self):
         self.assertFalse(should_retry(LAUNCH_FAILURE.replace("1 failure", "2 failures")))
@@ -53,9 +61,6 @@ Executed 24 tests, with 3 tests skipped and 2 failures (0 unexpected)
 ** TEST EXECUTE FAILED **
 """
         self.assertTrue(should_retry(log))
-
-    def test_a_termination_with_an_assertion_does_not_qualify(self):
-        self.assertFalse(should_retry(LAUNCH_FAILURE + ASSERTION_FAILURE))
 
     def test_a_single_stalled_test_qualifies(self):
         self.assertTrue(should_retry(STALLED_TEST))
