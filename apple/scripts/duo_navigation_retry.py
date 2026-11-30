@@ -21,24 +21,47 @@ def should_retry(log):
 
     totals = {int(count) for count in re.findall(r"\b(\d+) failures? \(\d+ unexpected\)", log)}
 
+    # The fixture app can fail to launch or outlive its teardown after a long Duo run. Neither says anything about
+    # how a screen behaved, so both may be retried; an assertion diagnostic never matches either.
+    termination = re.compile(
+        r" : Failed to terminate org\.folio\.tests\.inboxfixture:\d+: "
+        r"Failed to terminate org\.folio\.tests\.inboxfixture:\d+$"
+    )
+    launch_failure = re.compile(r" : Application 'org\.folio\.tests\.inboxfixture' does not have a process ID$")
+
+    def unexplained_failures():
+        """True when a failure the log reports has no environment diagnostic explaining it."""
+        if len(failed) > len(diagnostics):
+            return True
+        if any(
+            not any(diagnostic.startswith(f"{case} :") for diagnostic in diagnostics)
+            for case in failed
+        ):
+            return True
+        return not all(
+            termination.search(diagnostic) or launch_failure.search(diagnostic)
+            for diagnostic in diagnostics
+        )
+
     # A simulator stall leaves one test past its execution-time allowance: the test never asserts and the rest of
     # the suite passes. It runs in seconds on the same runtime elsewhere, so retry it on a fresh simulator; a real
-    # hang repeats and still fails.
+    # hang repeats and still fails. The log must explain every failure it reports, whether or not it prints a stall.
     timeouts = re.findall(
         r"^Test Case '([^'\n]+)' exceeded execution time allowance of .+$", log, re.MULTILINE
     )
     if timeouts:
-        return len(timeouts) == 1 and not diagnostics and not failed
+        return (
+            len(timeouts) == 1
+            and not unexplained_failures()
+            and (not totals or totals == {len(failed)})
+        )
 
+    # Without a stall only fixture teardown retries: a launch failure always runs into the stall path first.
     return (
-        len(failed) == len(diagnostics) == 1
-        and totals == {1}
-        and re.fullmatch(
-            re.escape(failed[0])
-            + r" : Failed to terminate org\.folio\.tests\.inboxfixture:\d+: "
-            + r"Failed to terminate org\.folio\.tests\.inboxfixture:\d+",
-            diagnostics[0],
-        ) is not None
+        bool(failed)
+        and len(failed) == len(diagnostics)
+        and totals == {len(failed)}
+        and all(termination.search(diagnostic) for diagnostic in diagnostics)
     )
 
 
