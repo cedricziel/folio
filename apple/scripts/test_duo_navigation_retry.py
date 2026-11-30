@@ -88,6 +88,16 @@ Executed 24 tests, with 3 tests skipped and 1 failure (0 unexpected)
         )
         self.assertFalse(should_retry(log))
 
+    def test_a_failed_test_without_its_own_diagnostic_does_not_qualify(self):
+        log = """\
+Test Case '-[NavigationTests.NavigationTests testStall]' exceeded execution time allowance of 3 minutes.
+/fixture/NavigationTests.swift:188: error: -[NavigationTests.NavigationTests testStall] : Application 'org.folio.tests.inboxfixture' does not have a process ID
+Test Case '-[NavigationTests.NavigationTests testOther]' failed (12.000 seconds).
+Executed 24 tests, with 1 failure (0 unexpected)
+** TEST EXECUTE FAILED **
+"""
+        self.assertFalse(should_retry(log))
+
     def test_a_stall_next_to_an_assertion_failure_does_not_qualify(self):
         self.assertFalse(should_retry(STALLED_TEST + ASSERTION_FAILURE))
 

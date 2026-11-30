@@ -30,13 +30,17 @@ def should_retry(log):
     launch_failure = re.compile(r" : Application 'org\.folio\.tests\.inboxfixture' does not have a process ID$")
 
     def unexplained_failures():
-        """True when a failure the log reports is not one of the environment signatures above."""
-        return bool(
-            len(failed) > len(diagnostics)
-            or not all(
-                termination.search(diagnostic) or launch_failure.search(diagnostic)
-                for diagnostic in diagnostics
-            )
+        """True when a failure the log reports has no environment diagnostic explaining it."""
+        if len(failed) > len(diagnostics):
+            return True
+        if any(
+            not any(diagnostic.startswith(f"{case} :") for diagnostic in diagnostics)
+            for case in failed
+        ):
+            return True
+        return not all(
+            termination.search(diagnostic) or launch_failure.search(diagnostic)
+            for diagnostic in diagnostics
         )
 
     # A simulator stall leaves one test past its execution-time allowance: the test never asserts and the rest of
