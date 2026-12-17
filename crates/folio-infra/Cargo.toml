@@ -94,7 +94,7 @@ libc = "0.2"
 tokio = { workspace = true, features = ["test-util"] }
 axum = { workspace = true, features = ["http2"] }
 opentelemetry_sdk = { workspace = true, features = ["testing"] }
-testcontainers-modules = { version = "0.15", features = ["postgres"] }
+testcontainers-modules = { version = "0.16", features = ["postgres"] }
 wiremock = "0.6"
 reqwest = { workspace = true, features = ["form", "multipart"] }
 hmac = "0.13"
