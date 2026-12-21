@@ -82,6 +82,13 @@
       ]
     },
     {
+      "name": "logout",
+      "path": "/logout",
+      "phase": "seeded",
+      "auth": "on",
+      "wait": "Sign out of Folio?"
+    },
+    {
       "name": "consent",
       "path": "{consent}",
       "phase": "seeded",

@@ -104,3 +104,45 @@ async fn no_user_indicator_when_sign_in_is_not_required() {
     assert!(!body.contains("side-user"));
     assert!(!body.contains("action=\"/logout\""));
 }
+
+#[tokio::test]
+async fn logout_requires_confirmation_and_recovers_from_a_stale_form() {
+    let h = harness_requiring_login().await;
+    let session = sign_in(&h).await;
+    let visit = || {
+        h.app.clone().oneshot(
+            Request::get("/logout")
+                .header(header::COOKIE, &session)
+                .body(Body::empty())
+                .unwrap(),
+        )
+    };
+    let submit = |csrf: &str| {
+        h.app.clone().oneshot(
+            Request::post("/logout")
+                .header(header::COOKIE, &session)
+                .header(header::CONTENT_TYPE, "application/x-www-form-urlencoded")
+                .body(Body::from(format!("csrf={csrf}")))
+                .unwrap(),
+        )
+    };
+
+    let page = visit().await.unwrap();
+    assert_eq!(page.status(), StatusCode::OK);
+    let body = text(page).await;
+    assert!(body.contains("Sign out of Folio?"));
+    assert!(body.contains("signed in as ada"));
+    let csrf = between(&body, "name=\"csrf\" value=\"", "\"");
+
+    let stale = submit("stale").await.unwrap();
+    assert_eq!(stale.status(), StatusCode::FORBIDDEN);
+    let retry = text(stale).await;
+    assert!(retry.contains("Please try again"));
+    assert_eq!(between(&retry, "name=\"csrf\" value=\"", "\""), csrf);
+
+    let done = submit(csrf).await.unwrap();
+    assert_eq!(done.status(), StatusCode::SEE_OTHER);
+    let signed_out = visit().await.unwrap();
+    assert_eq!(signed_out.status(), StatusCode::SEE_OTHER);
+    assert_eq!(signed_out.headers()[header::LOCATION], "/login");
+}

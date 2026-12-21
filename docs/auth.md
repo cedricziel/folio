@@ -382,6 +382,8 @@ per process.
 | `POST /oauth/token` | `authorization_code` and `refresh_token` grants |
 | `POST /oauth/revoke` | RFC 7009 revocation (`token`, `client_id`) |
 | `GET /auth/oidc/login`, `GET /auth/oidc/callback` | OpenID Connect sign-in |
+| `GET /logout` | Show a sign-out confirmation or redirect signed-out visitors to `/login` |
+| `POST /logout` | End the session with a valid CSRF token and redirect to the provider’s logout endpoint when available |
 | `GET/POST /login/code` | Second step after the password |
 | `POST /auth/passkey/start`, `POST /auth/passkey/finish` | Passkey sign-in ceremony (JSON) |
 | `/settings/security` | Password, authenticator app, passkeys, sessions, connected apps |
