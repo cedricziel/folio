@@ -1,0 +1,12 @@
+{% extends "auth/layout.html" %}
+{% block title %}Sign out of Folio{% endblock %}
+{% block content %}
+<h1 class="auth-title">Sign out of Folio?</h1>
+{% if retry %}<div class="f-notice f-notice-danger" role="alert">Your sign-out request expired. Please try again.</div>{% endif %}
+<p class="auth-lede">You are signed in as {{ username }}.</p>
+<form method="post" action="/logout" class="auth-actions">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <button class="f-btn f-btn-primary" type="submit">Sign out</button>
+    <a class="f-btn f-btn-quiet" href="/">Cancel</a>
+</form>
+{% endblock %}

@@ -722,7 +722,7 @@ where
         .route("/login/code", get(mfa::code_page).post(mfa::code_submit))
         .route("/auth/passkey/start", post(mfa::passkey_start))
         .route("/auth/passkey/finish", post(mfa::passkey_finish))
-        .route("/logout", post(logout))
+        .route("/logout", get(logout_page).post(logout))
         .route("/auth/oidc/login", get(oidc::start))
         .route("/auth/oidc/callback", get(oidc::callback))
         .route("/.well-known/oauth-authorization-server", get(as_metadata))
@@ -1153,6 +1153,28 @@ struct CsrfForm {
     csrf: String,
 }
 
+#[derive(Template)]
+#[template(path = "auth/logout.html")]
+struct LogoutTemplate {
+    username: String,
+    csrf: String,
+    retry: bool,
+}
+
+async fn logout_page(State(auth): State<AuthState>, headers: HeaderMap) -> Response {
+    let Some((id, user)) = auth.session(&headers).await else {
+        return Redirect::to("/login").into_response();
+    };
+    render(
+        LogoutTemplate {
+            username: user.username,
+            csrf: auth.csrf_session_token(&id),
+            retry: false,
+        },
+        StatusCode::OK,
+    )
+}
+
 async fn logout(
     State(auth): State<AuthState>,
     headers: HeaderMap,
@@ -1161,8 +1183,16 @@ async fn logout(
     // Without a live session there is nothing to protect; just clear the cookie.
     let mut provider_logout = None;
     if let Some((id, user)) = auth.session(&headers).await {
-        if !auth.csrf_session_ok(&headers, &form.csrf).await {
-            return StatusCode::FORBIDDEN.into_response();
+        let csrf = auth.csrf_session_token(&id);
+        if !ct_eq(&csrf, &form.csrf) {
+            return render(
+                LogoutTemplate {
+                    username: user.username,
+                    csrf,
+                    retry: true,
+                },
+                StatusCode::FORBIDDEN,
+            );
         }
         let hash = hash_token(&id);
         let id_token_hint = auth.store.session_id_token(&hash).await.ok().flatten();
