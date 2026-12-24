@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.19.1](https://github.com/cedricziel/folio/compare/v0.19.0...v0.19.1) (2026-12-24)
+
+
+### Bug Fixes
+
+* **auth:** show a confirmation page for direct logout visits ([07da8b8](https://github.com/cedricziel/folio/commit/07da8b8b6c7c381ecb969327917ce42ed6a2e077))
+* **auth:** show a confirmation page for direct logout visits ([#668](https://github.com/cedricziel/folio/issues/668)) ([54e3f9a](https://github.com/cedricziel/folio/commit/54e3f9a8003d8bed43839f31cdc76699d8a11fdb))
+
 ## [0.19.0](https://github.com/cedricziel/folio/compare/v0.18.1...v0.19.0) (2026-11-30)
 
 
