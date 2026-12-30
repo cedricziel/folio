@@ -84,7 +84,7 @@ tokio-native-tls = "0.3"
 fastembed = ["dep:fastembed"]
 
 [dependencies.fastembed]
-version = "7"
+version = "8"
 optional = true
 
 [target.'cfg(unix)'.dependencies]
