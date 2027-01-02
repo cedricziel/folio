@@ -167,7 +167,7 @@ fn parse_tsv(tsv: &str) -> PageText {
 
     PageText {
         text,
-        confidence: (words > 0).then(|| confidence_sum / words as f32 / 100.0),
+        confidence: (words > 0).then_some(confidence_sum / words as f32 / 100.0),
     }
 }
 
